@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BR OTP — Admin Panel</title>
+<style>
+:root{--navy-deep:#000000;--cyan-accent:#ffcc00}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:var(--navy-deep);color:#e2e8f0;min-height:100vh}
+/* ── Header ── */
+.hdr{background:var(--navy-deep);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 3px 16px rgba(0,0,0,.4);border-bottom:1px solid rgba(0,210,255,.15)}
+.hdr-brand{font-size:20px;font-weight:800;letter-spacing:1px}
+.hdr-brand span{color:var(--cyan-accent)}
+.hdr-sub{font-size:11px;opacity:.7;margin-top:2px}
+.hdr-actions{display:flex;gap:10px;align-items:center}
+.btn{padding:8px 18px;border-radius:8px;border:none;cursor:pointer;font-weight:700;font-size:13px;transition:.2s}
+.btn-outline{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.btn-outline:hover{background:rgba(255,255,255,.22)}
+.btn-primary{background:var(--cyan-accent);color:var(--navy-deep)}
+.btn-primary:hover{background:#00b8e0}
+.btn-success{background:#059669;color:#fff}
+.btn-success:hover{background:#047857}
+.btn-danger{background:#dc2626;color:#fff}
+.btn-danger:hover{background:#b91c1c}
+.btn-warn{background:#d97706;color:#fff}
+.btn-warn:hover{background:#b45309}
+.btn-sm{padding:5px 12px;font-size:12px}
+/* ── Layout ── */
+.layout{display:flex;min-height:calc(100vh - 60px)}
+.sidebar{width:220px;background:#0d0d00;border-right:1px solid #332b00;padding:20px 0;flex-shrink:0}
+.sidebar-item{padding:12px 20px;cursor:pointer;font-size:14px;font-weight:600;color:#94a3b8;transition:.15s;display:flex;align-items:center;gap:10px}
+.sidebar-item:hover{background:#2d3748;color:#e2e8f0}
+.sidebar-item.active{background:#2d3748;color:var(--cyan-accent);border-left:3px solid var(--cyan-accent)}
+.main{flex:1;padding:24px;overflow-y:auto}
+/* ── Stats cards ── */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:#0d0d00;border:1px solid #332b00;border-radius:12px;padding:18px 22px}
+.stat-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#64748b;margin-bottom:8px}
+.stat-val{font-size:32px;font-weight:800;color:var(--cyan-accent)}
+/* ── Section ── */
+.section{background:#0d0d00;border:1px solid #332b00;border-radius:12px;overflow:hidden;margin-bottom:20px}
+.section-hdr{padding:14px 20px;background:#1a1500;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #332b00}
+.section-title{font-size:15px;font-weight:700;color:#e2e8f0}
+.section-body{padding:20px}
+/* ── Table ── */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#252d3d;color:#94a3b8;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:10px 14px;text-align:left;border-bottom:1px solid #2d3748}
+td{padding:10px 14px;border-bottom:1px solid #1a2035;vertical-align:middle;color:#cbd5e1}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#252d3d}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.3px}
+.badge-green{background:#064e3b;color:#34d399}
+.badge-red{background:#7f1d1d;color:#f87171}
+.badge-purple{background:#003b4d;color:var(--cyan-accent)}
+.badge-gray{background:#1f2937;color:#9ca3af}
+/* ── Modal ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#1e2535;border:1px solid #2d3748;border-radius:16px;padding:24px;width:100%;max-width:480px;margin:16px}
+.modal-title{font-size:17px;font-weight:800;margin-bottom:16px;color:#e2e8f0}
+.form-group{margin-bottom:14px}
+label{display:block;font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+input,select{width:100%;background:var(--navy-deep);border:1px solid #2d3748;color:#e2e8f0;padding:9px 12px;border-radius:8px;font-size:14px;outline:none;transition:.2s}
+input:focus,select:focus{border-color:var(--cyan-accent)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+/* ── Toast ── */
+.toast{position:fixed;top:20px;right:20px;background:#059669;color:#fff;padding:12px 20px;border-radius:10px;font-weight:700;font-size:14px;z-index:999;transform:translateY(-100px);transition:.3s;box-shadow:0 4px 15px rgba(0,0,0,.4)}
+.toast.show{transform:translateY(0)}
+.toast.err{background:#dc2626}
+/* ── Token display ── */
+.token-box{font-family:monospace;font-size:13px;font-weight:700;background:var(--navy-deep);border:1px solid #2d3748;padding:8px 12px;border-radius:6px;color:var(--cyan-accent);letter-spacing:.5px}
+.inline-actions{display:flex;gap:6px;flex-wrap:wrap}
+/* ── Search ── */
+.search-bar{display:flex;gap:10px;margin-bottom:16px}
+.search-bar input{max-width:320px;flex:1}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="hdr">
+  <div>
+    <div class="hdr-brand">BR <span>OTP</span> — Admin Panel</div>
+    <div class="hdr-sub">User & License Management</div>
+  </div>
+  <div class="hdr-actions">
+    <span id="adminUsername" style="color:rgba(255,255,255,.7);font-size:13px"></span>
+    <button class="btn btn-outline btn-sm" onclick="adminLogout()">Logout</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-item active" onclick="showPage('dashboard')" id="nav-dashboard">📊 Dashboard</div>
+    <div class="sidebar-item" onclick="showPage('users')"     id="nav-users">👥 Users</div>
+    <div class="sidebar-item" onclick="showPage('scripts')"   id="nav-scripts">📜 Scripts</div>
+    <div class="sidebar-item" onclick="showPage('apks')"      id="nav-apks">📦 APKs</div>
+    <div class="sidebar-item" onclick="showPage('updates')"   id="nav-updates">📢 Updates</div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- ── Dashboard Page ── -->
+    <div id="page-dashboard">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Users</div>
+          <div class="stat-val" id="statUsers">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">OTPs Today</div>
+          <div class="stat-val" id="statOtps">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Locks</div>
+          <div class="stat-val" id="statLocks">—</div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-hdr"><span class="section-title">Quick Actions</span></div>
+        <div class="section-body" style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="showPage('users')">Manage Users</button>
+          <button class="btn btn-warn"    onclick="showPage('scripts')">Manage Scripts</button>
+          <button class="btn btn-success" onclick="showPage('updates')">Post Update</button>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-hdr"><span class="section-title">System Settings</span></div>
+        <div class="section-body" style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end">
+          <div class="form-group" style="margin:0;min-width:220px">
+            <label>SSL Certificate Expiry <span style="color:#64748b;font-weight:400;text-transform:none">(shows as days-left badge on every dashboard)</span></label>
+            <input type="date" id="sysSslExpiry">
+          </div>
+          <div class="form-group" style="margin:0;min-width:220px">
+            <label>Fallback Server Label <span style="color:#64748b;font-weight:400;text-transform:none">(used only if a user has none set)</span></label>
+            <input type="text" id="sysServerLabel" placeholder="BR OTP">
+          </div>
+          <button class="btn btn-primary" onclick="saveSystemSettings()">Save Settings</button>
+          <span id="sysSettingsMsg" style="font-size:12px;color:#4ade80"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Users Page ── -->
+    <div id="page-users" style="display:none">
+      <div class="section">
+        <div class="section-hdr">
+          <span class="section-title">Users</span>
+          <button class="btn btn-success btn-sm" onclick="openAddUser()">+ Add User</button>
+        </div>
+        <div class="section-body">
+          <div class="search-bar">
+            <input type="text" id="userSearch" placeholder="Search username / owner…" oninput="filterUsers()">
+          </div>
+          <table id="usersTable">
+            <thead>
+              <tr>
+                <th>#</th><th>Username</th><th>Owner</th><th>Token</th>
+                <th>Role</th><th>Status</th><th>Server</th><th>Exp</th><th>IDs</th><th>Captcha</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTbody">
+              <tr><td colspan="11" style="text-align:center;padding:24px;color:#4a5568">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Scripts Page ── -->
+    <div id="page-scripts" style="display:none">
+      <div class="section">
+        <div class="section-hdr">
+          <span class="section-title">Downloadable Scripts</span>
+          <button class="btn btn-success btn-sm" onclick="openAddScript()">+ Add Script</button>
+        </div>
+        <div class="section-body">
+          <table id="scriptsTable">
+            <thead>
+              <tr><th>#</th><th>Filename</th><th>Display Name</th><th>Version</th><th>New?</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="scriptsTbody">
+              <tr><td colspan="6" style="text-align:center;padding:24px;color:#4a5568">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── APKs Page ── -->
+    <div id="page-apks" style="display:none">
+      <div class="section">
+        <div class="section-hdr">
+          <span class="section-title">Downloadable APKs</span>
+          <button class="btn btn-success btn-sm" onclick="openAddApk()">+ Add APK</button>
+        </div>
+        <div class="section-body">
+          <table id="apksTable">
+            <thead>
+              <tr><th>#</th><th>Filename</th><th>Display Name</th><th>Version</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="apksTbody">
+              <tr><td colspan="5" style="text-align:center;padding:24px;color:#4a5568">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Updates Page ── -->
+    <div id="page-updates" style="display:none">
+      <div class="section">
+        <div class="section-hdr">
+          <span class="section-title">Latest Updates</span>
+          <button class="btn btn-success btn-sm" onclick="openAddUpdate()">+ Post Update</button>
+        </div>
+        <div class="section-body">
+          <table id="updatesTable">
+            <thead>
+              <tr><th>#</th><th>Title</th><th>Body</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="updatesTbody">
+              <tr><td colspan="4" style="text-align:center;padding:24px;color:#4a5568">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- ═══ MODALS ══════════════════════════════════════════════════════════════ -->
+
+<!-- Add/Edit User Modal -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal">
+    <div class="modal-title" id="userModalTitle">Add User</div>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="um_username" placeholder="e.g. john_doe">
+    </div>
+    <div class="form-group">
+      <label>Password <span id="um_pw_hint" style="color:#64748b;font-weight:400;text-transform:none">(leave blank to keep existing)</span></label>
+      <input type="password" id="um_password" placeholder="Min 6 characters">
+    </div>
+    <div class="form-group">
+      <label>Owner Name</label>
+      <input type="text" id="um_ownerName" placeholder="Full name / company">
+    </div>
+    <div class="form-group">
+      <label>Login ID Limit <span style="color:#64748b;font-weight:400;text-transform:none">(max login IDs this user can hold)</span></label>
+      <input type="number" id="um_loginIdLimit" placeholder="10" min="0">
+    </div>
+    <div class="form-group">
+      <label>Captcha Balance <span style="color:#64748b;font-weight:400;text-transform:none">(remaining captcha credits allotted)</span></label>
+      <input type="number" id="um_captchaAllotted" placeholder="1000" min="0">
+    </div>
+    <div class="form-group">
+      <label>Subscription Expiry <span style="color:#64748b;font-weight:400;text-transform:none">(leave blank for no expiry)</span></label>
+      <input type="date" id="um_subscriptionEnd">
+    </div>
+    <div class="form-group">
+      <label>Server <span style="color:#64748b;font-weight:400;text-transform:none">(label shown on this user's dashboard)</span></label>
+      <input type="text" id="um_serverLabel" placeholder="BR OTP">
+    </div>
+    <div class="form-group" id="um_token_group">
+      <label>Token <span style="color:#64748b;font-weight:400;text-transform:none">(leave blank to auto-generate)</span></label>
+      <input type="text" id="um_token" placeholder="e.g. BR-CHANDU or leave blank">
+    </div>
+    <div class="form-group">
+      <label>Role</label>
+      <select id="um_role">
+        <option value="user">User</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Status</label>
+      <select id="um_active">
+        <option value="1">Active</option>
+        <option value="0">Disabled</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('userModal')">Cancel</button>
+      <button class="btn btn-primary" id="um_saveBtn" onclick="saveUser()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-title">User Settings</div>
+    <input type="hidden" id="sm_userId">
+    <div class="form-group" style="display:flex;align-items:center;justify-content:space-between;background:#000b18;padding:12px;border-radius:8px;border:1px solid #2d3748">
+      <div>
+        <div style="font-weight:700;font-size:13px">Login IDs (SSMMS Tab)</div>
+        <div style="font-size:11px;color:#64748b;margin-top:3px">Allow user to manage login IDs</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="sm_loginIds" checked><span></span></label>
+    </div>
+    <div class="form-group" style="display:flex;align-items:center;justify-content:space-between;background:#000b18;padding:12px;border-radius:8px;border:1px solid #2d3748;margin-top:10px">
+      <div>
+        <div style="font-weight:700;font-size:13px">Delivery Status Tab</div>
+        <div style="font-size:11px;color:#64748b;margin-top:3px">Show delivery tab to user</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="sm_delivery" checked><span></span></label>
+    </div>
+    <div class="form-group" style="display:flex;align-items:center;justify-content:space-between;background:#000b18;padding:12px;border-radius:8px;border:1px solid #2d3748;margin-top:10px">
+      <div>
+        <div style="font-weight:700;font-size:13px">Vehicle OTP Halt</div>
+        <div style="font-size:11px;color:#64748b;margin-top:3px">Enable halt coordination</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="sm_halt" checked><span></span></label>
+    </div>
+    <div class="form-group" style="display:flex;align-items:center;justify-content:space-between;background:#000b18;padding:12px;border-radius:8px;border:1px solid #2d3748;margin-top:10px">
+      <div>
+        <div style="font-weight:700;font-size:13px">Halt Coord Enabled</div>
+        <div style="font-size:11px;color:#64748b;margin-top:3px">Master halt coordination switch</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="sm_haltCoord" checked><span></span></label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('settingsModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Script Modal -->
+<div class="modal-overlay" id="scriptModal">
+  <div class="modal">
+    <div class="modal-title">Add / Update Script</div>
+    <div class="form-group">
+      <label>Script File (.user.js)</label>
+      <input type="file" id="scr_file" accept=".js,.user.js">
+    </div>
+    <div class="form-group">
+      <label>Display Name</label>
+      <input type="text" id="scr_displayName">
+    </div>
+    <div class="form-group">
+      <label>Version</label>
+      <input type="text" id="scr_version" value="1.0.0">
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <input type="text" id="scr_description">
+    </div>
+    <div class="form-group" style="display:flex;align-items:center;gap:10px">
+      <input type="checkbox" id="scr_isNew" style="width:auto">
+      <label style="margin:0;text-transform:none;font-size:13px">Mark as NEW</label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('scriptModal')">Cancel</button>
+      <button class="btn btn-success" id="scr_saveBtn" onclick="saveScript()">Upload &amp; Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add APK Modal -->
+<div class="modal-overlay" id="apkModal">
+  <div class="modal">
+    <div class="modal-title">Add / Update APK</div>
+    <div class="form-group">
+      <label>APK File (.apk)</label>
+      <input type="file" id="apk_file" accept=".apk">
+    </div>
+    <div class="form-group">
+      <label>Display Name</label>
+      <input type="text" id="apk_displayName">
+    </div>
+    <div class="form-group">
+      <label>Version</label>
+      <input type="text" id="apk_version" value="1.0.0">
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <input type="text" id="apk_description">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('apkModal')">Cancel</button>
+      <button class="btn btn-success" id="apk_saveBtn" onclick="saveApk()">Upload &amp; Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Update Modal -->
+<div class="modal-overlay" id="updateModal">
+  <div class="modal">
+    <div class="modal-title">Post Update</div>
+    <div class="form-group">
+      <label>Title</label>
+      <input type="text" id="upd_title" placeholder="v2.1 Released">
+    </div>
+    <div class="form-group">
+      <label>Body / Notes</label>
+      <textarea id="upd_body" rows="4"
+        style="width:100%;background:#000b18;border:1px solid #2d3748;color:#e2e8f0;padding:9px 12px;border-radius:8px;font-size:14px;outline:none;resize:vertical"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('updateModal')">Cancel</button>
+      <button class="btn btn-success" onclick="saveUpdate()">Post</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<style>
+/* Toggle switch */
+.toggle{position:relative;display:inline-block;width:42px;height:22px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle span{position:absolute;inset:0;background:#374151;border-radius:22px;transition:.3s;cursor:pointer}
+.toggle span::before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.3s}
+.toggle input:checked+span{background:#059669}
+.toggle input:checked+span::before{transform:translateX(20px)}
+</style>
+
+<script>
+/* ─── State ─────────────────────────────────────────────────────────────── */
+let _users   = [];
+let _scripts = [];
+let _updates = [];
+let _editUserId = null;
+
+/* ─── Init ──────────────────────────────────────────────────────────────── */
+(async function init() {
+  const sess = await apiFetch('/api/session').catch(() => null);
+  if (!sess?.authenticated || sess.role !== 'admin') {
+    location.href = '/';
+    return;
+  }
+  document.getElementById('adminUsername').textContent = sess.username;
+  await loadStats();
+  await loadUsers();
+  await loadSystemSettings();
+})();
+
+/* ─── Navigation ─────────────────────────────────────────────────────────── */
+function showPage(page) {
+  ['dashboard','users','scripts','apks','updates'].forEach(p => {
+    document.getElementById('page-' + p).style.display = p === page ? '' : 'none';
+    document.getElementById('nav-' + p).classList.toggle('active', p === page);
+  });
+  if (page === 'users')   loadUsers();
+  if (page === 'scripts') loadScripts();
+  if (page === 'apks')    loadApks();
+  if (page === 'updates') loadUpdates();
+}
+
+/* ─── API Helper ─────────────────────────────────────────────────────────── */
+async function apiFetch(url, opts = {}) {
+  const r = await fetch(url, { credentials: 'same-origin', ...opts });
+  return r.json();
+}
+
+/* ─── Toast ──────────────────────────────────────────────────────────────── */
+function toast(msg, err = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = 'toast show' + (err ? ' err' : '');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+/* ─── System Settings (SSL expiry badge + fallback server label) ─────────── */
+async function loadSystemSettings() {
+  const d = await apiFetch('/admin/api/server-label').catch(() => null);
+  if (!d?.success) return;
+  document.getElementById('sysSslExpiry').value   = d.sslExpiry || '';
+  document.getElementById('sysServerLabel').value = d.label || '';
+}
+async function saveSystemSettings() {
+  const sslExpiry = document.getElementById('sysSslExpiry').value || null;
+  const label     = document.getElementById('sysServerLabel').value.trim();
+  const d = await apiFetch('/admin/api/server-label', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sslExpiry, label }),
+  }).catch(() => null);
+  if (d?.success) {
+    toast('System settings saved');
+    const m = document.getElementById('sysSettingsMsg');
+    m.textContent = 'Saved ✓';
+    setTimeout(() => { m.textContent = ''; }, 2500);
+  } else {
+    toast('Failed to save settings', true);
+  }
+}
+
+/* ─── Stats ──────────────────────────────────────────────────────────────── */
+async function loadStats() {
+  const d = await apiFetch('/admin/api/stats');
+  if (!d.success) return;
+  document.getElementById('statUsers').textContent = d.stats.totalUsers;
+  document.getElementById('statOtps').textContent  = d.stats.otpsToday;
+  document.getElementById('statLocks').textContent = d.stats.activeLocks;
+}
+
+/* ─── USERS ──────────────────────────────────────────────────────────────── */
+async function loadUsers() {
+  const d = await apiFetch('/admin/api/users');
+  if (!d.success) return;
+  _users = d.users;
+  renderUsers(_users);
+}
+
+function filterUsers() {
+  const q = document.getElementById('userSearch').value.toLowerCase();
+  renderUsers(_users.filter(u =>
+    u.username.toLowerCase().includes(q) || (u.owner_name||'').toLowerCase().includes(q)
+  ));
+}
+
+function fmtExpiryBadge(subscriptionEnd) {
+  if (!subscriptionEnd) return '<span style="color:#64748b">No expiry</span>';
+  const exp = new Date(String(subscriptionEnd).slice(0, 10) + 'T00:00:00');
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const days = Math.ceil((exp - now) / 86400000);
+  const dateStr = exp.toLocaleDateString('en-GB');
+  if (days < 0)  return `<span style="color:#ef4444;font-weight:700">Expired (${dateStr})</span>`;
+  if (days === 0) return `<span style="color:#f59e0b;font-weight:700">Today (${dateStr})</span>`;
+  const color = days <= 3 ? '#f59e0b' : '#22c55e';
+  return `<span style="color:${color}">${dateStr} (${days}d)</span>`;
+}
+
+function renderUsers(users) {
+  const tbody = document.getElementById('usersTbody');
+  if (!users.length) {
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:24px;color:#4a5568">No users found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = users.map((u, i) => {
+    const idLimit  = u.login_id_limit ?? 0;
+    const idCount  = u.id_count || 0;
+    const idColor  = idLimit > 0 && idCount >= idLimit ? '#ef4444' : '#e2e8f0';
+    const cAllot   = u.captcha_allotted ?? 0;
+    const cUsed    = u.captcha_used || 0;
+    const cColor   = cAllot > 0 && cUsed >= cAllot ? '#ef4444' : '#e2e8f0';
+    return `
+    <tr>
+      <td>${i + 1}</td>
+      <td><strong>${esc(u.username)}</strong></td>
+      <td>${esc(u.owner_name || '—')}</td>
+      <td><span class="token-box">${esc(u.token)}</span></td>
+      <td><span class="badge ${u.role === 'admin' ? 'badge-purple' : 'badge-gray'}">${u.role}</span></td>
+      <td><span class="badge ${u.is_active ? 'badge-green' : 'badge-red'}">${u.is_active ? 'Active' : 'Disabled'}</span></td>
+      <td>${esc(u.server_label || 'BR OTP')}</td>
+      <td>${fmtExpiryBadge(u.subscription_end)}</td>
+      <td style="text-align:center;color:${idColor}">${idCount}/${idLimit}</td>
+      <td style="text-align:center;color:${cColor}">${cUsed}/${cAllot}</td>
+      <td>
+        <div class="inline-actions">
+          <button class="btn btn-warn btn-sm"    onclick="openEditUser(${u.id})">Edit</button>
+          <button class="btn btn-outline btn-sm" onclick="openSettings(${u.id})">Settings</button>
+          <button class="btn btn-primary btn-sm" onclick="viewAsUser(${u.id})">View As</button>
+          <button class="btn btn-danger btn-sm"  onclick="deleteUser(${u.id}, '${esc(u.username)}')">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `;
+  }).join('');
+}
+
+/* Add User */
+function openAddUser() {
+  _editUserId = null;
+  document.getElementById('userModalTitle').textContent = 'Add User';
+  document.getElementById('um_pw_hint').style.display   = 'none';
+  document.getElementById('um_saveBtn').textContent      = 'Add User';
+  ['um_username','um_password','um_ownerName','um_token','um_subscriptionEnd'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('um_loginIdLimit').value = 10;
+  document.getElementById('um_captchaAllotted').value = 1000;
+  document.getElementById('um_serverLabel').value = 'BR OTP';
+  document.getElementById('um_role').value   = 'user';
+  document.getElementById('um_active').value = '1';
+  document.getElementById('um_token').disabled = false;
+  openModal('userModal');
+}
+
+function openEditUser(id) {
+  const u = _users.find(x => x.id === id);
+  if (!u) return;
+  _editUserId = id;
+  document.getElementById('userModalTitle').textContent = 'Edit User';
+  document.getElementById('um_pw_hint').style.display   = 'inline';
+  document.getElementById('um_saveBtn').textContent      = 'Save Changes';
+  document.getElementById('um_username').value  = u.username;
+  document.getElementById('um_password').value  = '';
+  document.getElementById('um_ownerName').value = u.owner_name || '';
+  document.getElementById('um_loginIdLimit').value = u.login_id_limit ?? 10;
+  document.getElementById('um_captchaAllotted').value = u.captcha_allotted ?? 1000;
+  document.getElementById('um_subscriptionEnd').value = u.subscription_end ? String(u.subscription_end).slice(0, 10) : '';
+  document.getElementById('um_serverLabel').value = u.server_label || 'BR OTP';
+  document.getElementById('um_role').value      = u.role;
+  document.getElementById('um_active').value    = u.is_active ? '1' : '0';
+  // Token shown read-only on edit — changing it after creation breaks that
+  // user's already-configured forwarder/script, which points at the old one.
+  document.getElementById('um_token').value    = u.token || '';
+  document.getElementById('um_token').disabled = true;
+  openModal('userModal');
+}
+
+async function saveUser() {
+  const body = {
+    username:     document.getElementById('um_username').value.trim(),
+    password:     document.getElementById('um_password').value,
+    ownerName:    document.getElementById('um_ownerName').value.trim(),
+    role:         document.getElementById('um_role').value,
+    isActive:     document.getElementById('um_active').value === '1',
+    loginIdLimit: document.getElementById('um_loginIdLimit').value,
+    captchaAllotted: document.getElementById('um_captchaAllotted').value,
+    subscriptionEnd: document.getElementById('um_subscriptionEnd').value || null,
+    serverLabel: document.getElementById('um_serverLabel').value.trim() || 'BR OTP',
+  };
+  if (!body.username) return toast('Username required', true);
+
+  let d;
+  if (_editUserId) {
+    if (!body.password) delete body.password;
+    d = await apiFetch(`/admin/api/users/${_editUserId}`, {
+      method: 'PUT', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(body),
+    });
+  } else {
+    if (!body.password || body.password.length < 6) return toast('Password min 6 chars', true);
+    const customToken = document.getElementById('um_token').value.trim();
+    if (customToken) body.token = customToken;
+    d = await apiFetch('/admin/api/users', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(body),
+    });
+  }
+
+  if (d.success) {
+    closeModal('userModal');
+    toast(_editUserId ? 'User updated!' : `User created! Token: ${d.token || ''}`);
+    await loadUsers();
+  } else {
+    toast(d.message || 'Failed', true);
+  }
+}
+
+async function deleteUser(id, username) {
+  if (!confirm(`Delete user "${username}"? This cannot be undone.`)) return;
+  const d = await apiFetch(`/admin/api/users/${id}`, { method: 'DELETE' });
+  if (d.success) { toast('User deleted'); loadUsers(); }
+  else toast(d.message || 'Failed', true);
+}
+
+async function viewAsUser(id) {
+  const d = await apiFetch(`/admin/api/view-as/${id}`, { method: 'POST' });
+  if (d.success && d.redirectTo) location.href = d.redirectTo;
+  else toast('Failed to switch view', true);
+}
+
+/* Settings */
+async function openSettings(id) {
+  document.getElementById('sm_userId').value = id;
+  const d = await apiFetch(`/admin/api/users/${id}/settings`);
+  const s = d.settings || {};
+  document.getElementById('sm_loginIds').checked  = s.login_ids_enabled !== 0;
+  document.getElementById('sm_delivery').checked  = s.delivery_status_enabled !== 0;
+  document.getElementById('sm_halt').checked      = s.vehicle_otp_halt_enabled !== 0;
+  document.getElementById('sm_haltCoord').checked = s.halt_coord_enabled !== 0;
+  openModal('settingsModal');
+}
+
+async function saveSettings() {
+  const id = document.getElementById('sm_userId').value;
+  const body = {
+    loginIdsEnabled:         document.getElementById('sm_loginIds').checked,
+    deliveryStatusEnabled:   document.getElementById('sm_delivery').checked,
+    vehicleOtpHaltEnabled:   document.getElementById('sm_halt').checked,
+    haltCoordEnabled:        document.getElementById('sm_haltCoord').checked,
+  };
+  const d = await apiFetch(`/admin/api/users/${id}/settings`, {
+    method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body),
+  });
+  if (d.success) { closeModal('settingsModal'); toast('Settings saved!'); }
+  else toast('Failed', true);
+}
+
+/* ─── SCRIPTS ────────────────────────────────────────────────────────────── */
+async function loadScripts() {
+  const d = await apiFetch('/api/downloads/scripts');
+  _scripts = d.scripts || [];
+  const tbody = document.getElementById('scriptsTbody');
+  if (!_scripts.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#4a5568">No scripts</td></tr>';
+    return;
+  }
+  tbody.innerHTML = _scripts.map((s, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td><code style="color:#00d2ff">${esc(s.filename)}</code></td>
+      <td>${esc(s.display_name)}</td>
+      <td><span class="badge badge-gray">${esc(s.version)}</span></td>
+      <td>${s.is_new ? '<span class="badge badge-green">NEW</span>' : '—'}</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteScript(${s.id})">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openAddScript() {
+  ['scr_displayName','scr_description'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('scr_file').value = '';
+  document.getElementById('scr_version').value = '1.0.0';
+  document.getElementById('scr_isNew').checked = false;
+  openModal('scriptModal');
+}
+
+async function saveScript() {
+  const fileEl = document.getElementById('scr_file');
+  if (!fileEl.files.length) return toast('Choose a script file first', true);
+
+  const btn = document.getElementById('scr_saveBtn');
+  btn.disabled = true; btn.textContent = 'Uploading…';
+
+  const fd = new FormData();
+  fd.append('file', fileEl.files[0]);
+  fd.append('displayName', document.getElementById('scr_displayName').value.trim());
+  fd.append('version', document.getElementById('scr_version').value.trim() || '1.0.0');
+  fd.append('description', document.getElementById('scr_description').value.trim());
+  fd.append('isNew', document.getElementById('scr_isNew').checked);
+  fd.append('tags', JSON.stringify([]));
+
+  try {
+    const r = await fetch('/admin/api/scripts/upload', { method: 'POST', credentials: 'same-origin', body: fd });
+    const d = await r.json();
+    if (d.success) { closeModal('scriptModal'); toast('Script uploaded!'); loadScripts(); }
+    else toast(d.message || 'Upload failed', true);
+  } catch (e) { toast('Upload failed', true); }
+  btn.disabled = false; btn.textContent = 'Upload & Save';
+}
+
+async function deleteScript(id) {
+  if (!confirm('Delete this script?')) return;
+  const d = await apiFetch(`/admin/api/scripts/${id}`, { method: 'DELETE' });
+  if (d.success) { toast('Deleted'); loadScripts(); }
+  else toast('Failed', true);
+}
+
+/* ─── APKS ───────────────────────────────────────────────────────────────── */
+let _apks = [];
+async function loadApks() {
+  const d = await apiFetch('/api/downloads/apks');
+  _apks = d.apks || [];
+  const tbody = document.getElementById('apksTbody');
+  if (!_apks.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#4a5568">No APKs</td></tr>';
+    return;
+  }
+  tbody.innerHTML = _apks.map((a, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td><code style="color:#00d2ff">${esc(a.filename)}</code></td>
+      <td>${esc(a.display_name)}</td>
+      <td><span class="badge badge-gray">${esc(a.version)}</span></td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteApk(${a.id})">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openAddApk() {
+  ['apk_displayName','apk_description'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('apk_file').value = '';
+  document.getElementById('apk_version').value = '1.0.0';
+  openModal('apkModal');
+}
+
+async function saveApk() {
+  const fileEl = document.getElementById('apk_file');
+  if (!fileEl.files.length) return toast('Choose an APK file first', true);
+
+  const btn = document.getElementById('apk_saveBtn');
+  btn.disabled = true; btn.textContent = 'Uploading…';
+
+  const fd = new FormData();
+  fd.append('file', fileEl.files[0]);
+  fd.append('displayName', document.getElementById('apk_displayName').value.trim());
+  fd.append('version', document.getElementById('apk_version').value.trim() || '1.0.0');
+  fd.append('description', document.getElementById('apk_description').value.trim());
+
+  try {
+    const r = await fetch('/admin/api/apks/upload', { method: 'POST', credentials: 'same-origin', body: fd });
+    const d = await r.json();
+    if (d.success) { closeModal('apkModal'); toast('APK uploaded!'); loadApks(); }
+    else toast(d.message || 'Upload failed', true);
+  } catch (e) { toast('Upload failed', true); }
+  btn.disabled = false; btn.textContent = 'Upload & Save';
+}
+
+async function deleteApk(id) {
+  if (!confirm('Delete this APK?')) return;
+  const d = await apiFetch(`/admin/api/apks/${id}`, { method: 'DELETE' });
+  if (d.success) { toast('Deleted'); loadApks(); }
+  else toast('Failed', true);
+}
+
+/* ─── UPDATES ────────────────────────────────────────────────────────────── */
+async function loadUpdates() {
+  const d = await apiFetch('/api/latest-updates');
+  _updates = d.updates || [];
+  const tbody = document.getElementById('updatesTbody');
+  if (!_updates.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px;color:#4a5568">No updates posted</td></tr>';
+    return;
+  }
+  tbody.innerHTML = _updates.map((u, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td><strong>${esc(u.title)}</strong></td>
+      <td style="max-width:300px;word-break:break-word">${esc(u.body)}</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteUpdate(${u.id})">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openAddUpdate() { openModal('updateModal'); }
+
+async function saveUpdate() {
+  const body = {
+    title: document.getElementById('upd_title').value.trim(),
+    body:  document.getElementById('upd_body').value.trim(),
+  };
+  if (!body.title) return toast('Title required', true);
+  const d = await apiFetch('/admin/api/updates', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body),
+  });
+  if (d.success) { closeModal('updateModal'); toast('Update posted!'); loadUpdates(); }
+  else toast('Failed', true);
+}
+
+async function deleteUpdate(id) {
+  if (!confirm('Delete this update?')) return;
+  const d = await apiFetch(`/admin/api/updates/${id}`, { method: 'DELETE' });
+  if (d.success) { toast('Deleted'); loadUpdates(); }
+}
+
+/* ─── Modal helpers ──────────────────────────────────────────────────────── */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+/* ─── Logout ─────────────────────────────────────────────────────────────── */
+async function adminLogout() {
+  await fetch('/api/logout', { method: 'POST' });
+  location.href = '/';
+}
+
+/* ─── Escape HTML ────────────────────────────────────────────────────────── */
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
